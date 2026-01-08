@@ -18,8 +18,8 @@ const keySeparator = "\x1f"
 //
 // Example:
 //
-//	Key("tenant-123", "user-456", "resource-789", "read")
-//	returns: "tenant-123\x1fuser-456\x1fresource-789\x1fread"
+//	Key("tenant-123", "subject-456", "resource-789", "read")
+//	returns: "tenant-123\x1fsubject-456\x1fresource-789\x1fread"
 func Key(parts ...string) string {
 	return strings.Join(parts, keySeparator)
 }

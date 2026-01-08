@@ -61,7 +61,7 @@ sdk := runtime.New(
 
 // 7. Make a decision
 req := policy.PolicyRequest{
-    Subject: policy.EntityRef{ID: "user-123", Type: "user"},
+    Subject: policy.EntityRef{ID: "subject-123", Type: "subject"},
     Object:  policy.EntityRef{ID: "resource-456", Type: "resource"},
     Action:  "read",
 }
@@ -162,7 +162,7 @@ sdk := runtime.New(cfg, pdpClient, decisionCache, telemetry)
 
 // Make a policy decision
 req := policy.PolicyRequest{
-    Subject: policy.EntityRef{ID: "user-123", Type: "user"},
+    Subject: policy.EntityRef{ID: "subject-123", Type: "subject"},
     Object:  policy.EntityRef{ID: "resource-456", Type: "resource"},
     Action:  "read",
 }
@@ -333,7 +333,7 @@ The cache provides utilities for building stable cache keys:
 
 ```go
 // Simple key from parts
-key := cache.Key("tenant-123", "user-456", "resource-789", "read")
+key := cache.Key("tenant-123", "subject-456", "resource-789", "read")
 
 // Hash large/complex objects
 hash, err := cache.HashJSON(map[string]interface{}{

@@ -5,12 +5,11 @@ package policy
 type EntityRef struct {
 	// ID uniquely identifies the entity (e.g., UUID, string identifier)
 	ID string `json:"id"`
-	
-	// Type categorizes the entity (e.g., "user", "service", "resource", "namespace")
+
+	// Type categorizes the entity (e.g., "subject", "service", "resource", "namespace")
 	Type string `json:"type"`
-	
+
 	// Attributes are optional key-value pairs that provide additional context
 	// about the entity (e.g., labels, metadata)
 	Attributes map[string]string `json:"attributes,omitempty"`
 }
-

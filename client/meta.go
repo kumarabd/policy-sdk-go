@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	
+
 	"github.com/kumarabd/policy-sdk-go/policy"
 )
 
@@ -29,32 +29,32 @@ func (c *HTTPClient) GetCurrentRevision(ctx context.Context, tenant string) (int
 		reqID, _ := policy.RequestIDFromContext(ctx)
 		return 0, NewApiError(400, "MISSING_TENANT", "tenant is required", reqID, nil)
 	}
-	
+
 	// Build request URL
 	url := c.cfg.BaseURL + "/api/v1/revisions/current"
-	
+
 	// Create request with context
 	httpReq, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		reqID, _ := policy.RequestIDFromContext(ctx)
 		return 0, NormalizeError(err, 0, reqID)
 	}
-	
+
 	// Set headers
 	httpReq.Header.Set("Accept", "application/json")
 	httpReq.Header.Set(c.cfg.TenantHeader, tenant)
-	httpReq.Header.Set("User-Agent", c.cfg.UserAgent)
-	
+	httpReq.Header.Set("Subject-Agent", c.cfg.SubjectAgent)
+
 	// Add request ID from context if present
 	if reqID, ok := policy.RequestIDFromContext(ctx); ok {
 		httpReq.Header.Set("X-Request-Id", reqID)
 	}
-	
+
 	// Add static headers
 	for k, v := range c.cfg.StaticHeaders {
 		httpReq.Header.Set(k, v)
 	}
-	
+
 	// Make request
 	resp, err := c.hc.Do(httpReq)
 	if err != nil {
@@ -62,29 +62,28 @@ func (c *HTTPClient) GetCurrentRevision(ctx context.Context, tenant string) (int
 		return 0, NormalizeError(err, 0, reqID)
 	}
 	defer resp.Body.Close()
-	
+
 	// Read response
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, c.cfg.MaxResponseBytes))
 	if err != nil {
 		reqID, _ := policy.RequestIDFromContext(ctx)
 		return 0, NormalizeError(err, resp.StatusCode, reqID)
 	}
-	
+
 	// Extract request ID from response headers
 	reqID := resp.Header.Get("X-Request-Id")
-	
+
 	// Check status code
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		apiErr := c.parseErrorResponse(resp.StatusCode, bodyBytes, reqID)
 		return 0, apiErr
 	}
-	
+
 	// Parse response
 	var metaResp MetaResponse
 	if err := json.Unmarshal(bodyBytes, &metaResp); err != nil {
 		return 0, NewApiError(resp.StatusCode, "INVALID_RESPONSE", "failed to parse response: "+err.Error(), reqID, nil)
 	}
-	
+
 	return metaResp.Revision, nil
 }
-
