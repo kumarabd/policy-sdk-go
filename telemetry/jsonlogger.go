@@ -42,17 +42,17 @@ func (j *JSONLogger) shouldLog(level string) bool {
 		"warn":  2,
 		"error": 3,
 	}
-	
+
 	currentLevel, ok := levels[j.level]
 	if !ok {
 		currentLevel = 1 // default to info
 	}
-	
+
 	logLevel, ok := levels[level]
 	if !ok {
 		return false
 	}
-	
+
 	return logLevel >= currentLevel
 }
 
@@ -61,17 +61,17 @@ func (j *JSONLogger) log(level, msg string, fields map[string]any) {
 	if !j.shouldLog(level) {
 		return
 	}
-	
+
 	entry := logEntry{
 		TS:     time.Now().Format(time.RFC3339Nano),
 		Level:  level,
 		Msg:    msg,
 		Fields: fields,
 	}
-	
+
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	
+
 	jsonBytes, err := json.Marshal(entry)
 	if err != nil {
 		// Fallback to simple format if JSON marshaling fails
@@ -79,7 +79,7 @@ func (j *JSONLogger) log(level, msg string, fields map[string]any) {
 			time.Now().Format(time.RFC3339Nano), level, msg)
 		return
 	}
-	
+
 	j.out.Write(jsonBytes)
 	j.out.Write([]byte("\n"))
 }
@@ -115,4 +115,3 @@ func (j *JSONLogger) IncCounter(name string, labels map[string]string, v int64) 
 func (j *JSONLogger) ObserveHistogram(name string, labels map[string]string, value float64) {
 	// No-op: metrics are not logged by default
 }
-

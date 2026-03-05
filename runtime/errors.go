@@ -9,10 +9,10 @@ import (
 type SDKError struct {
 	// Code is a machine-readable error code (e.g., "MISSING_TENANT", "INVALID_REQUEST")
 	Code string
-	
+
 	// Message is a human-readable error message
 	Message string
-	
+
 	// Details contains additional error context (non-sensitive)
 	Details map[string]any
 }
@@ -33,4 +33,3 @@ func BadRequest(code, msg string, details map[string]any) *SDKError {
 		Details: details,
 	}
 }
-

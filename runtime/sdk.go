@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"time"
-	
+
 	"github.com/kumarabd/policy-sdk-go/cache"
 	"github.com/kumarabd/policy-sdk-go/client"
 	"github.com/kumarabd/policy-sdk-go/config"
@@ -55,19 +55,19 @@ func New(cfg config.SDKConfig, pdp client.PDPClient, cache cache.DecisionCache, 
 	if tel == nil {
 		tel = telemetry.NewNoop()
 	}
-	
+
 	s := &SDK{
 		cfg:   cfg,
 		pdp:   pdp,
 		cache: cache,
 		tel:   tel,
 	}
-	
+
 	// Apply options
 	for _, opt := range opts {
 		opt(s)
 	}
-	
+
 	return s
 }
 
@@ -97,7 +97,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 	if err != nil {
 		return decision.EnforcementResult{}, err
 	}
-	
+
 	// Validate required fields
 	if req.Subject.ID == "" {
 		return decision.EnforcementResult{}, BadRequest("INVALID_SUBJECT", "subject ID is required", map[string]any{
@@ -114,7 +114,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			"request_id": reqID,
 		})
 	}
-	
+
 	// B) Determine current policy versionId
 	versionID := ""
 	if s.versionProvider != nil {
@@ -139,10 +139,10 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			), 1)
 		}
 	}
-	
+
 	// C) Build cache key
 	cacheKey := s.buildCacheKey(tenant, req, versionID, explain)
-	
+
 	// D) Cache Get (only for Decide, not Explain)
 	if !explain && s.cache != nil {
 		cached, found := s.cache.Get(cacheKey)
@@ -155,7 +155,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 				"request_id", reqID,
 				"key", cacheKey,
 			))
-			
+
 			// Return cached result with cache info
 			cached.CacheInfo = &decision.CacheInfo{
 				Hit: true,
@@ -163,7 +163,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			}
 			return cached, nil
 		}
-		
+
 		// Cache miss
 		s.tel.IncCounter(telemetry.MetricCacheEventsTotal, telemetry.Labels(
 			telemetry.LabelTenant, tenant,
@@ -174,29 +174,29 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			"key", cacheKey,
 		))
 	}
-	
+
 	// E) Call PDP
 	// Note: The HTTP client will handle tenant resolution from context
 	// We ensure tenant is in context for the client
 	ctx = policy.WithTenant(ctx, tenant)
 	ctx = policy.WithRequestID(ctx, reqID)
-	
+
 	// Set explain flag in request context for HTTP client
 	// The HTTP client can extract this if needed
 	if req.Context == nil {
 		req.Context = make(map[string]interface{})
 	}
 	req.Context["explain"] = explain
-	
+
 	pdpStart := time.Now()
 	pdpResp, err := s.pdp.Evaluate(ctx, req)
 	pdpDuration := time.Since(pdpStart).Milliseconds()
-	
+
 	// Handle PDP response/error
 	if err != nil {
 		return s.handlePDPError(err, tenant, reqID, explain, pdpDuration)
 	}
-	
+
 	// Convert PolicyResponse to EnforcementResult
 	result := decision.EnforcementResult{
 		Allowed:     pdpResp.Allowed,
@@ -208,19 +208,19 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			Key: cacheKey,
 		},
 	}
-	
+
 	// Set reason based on decision
 	if result.Allowed {
 		result.Reason = "ALLOW"
 	} else {
 		result.Reason = "DENY"
 	}
-	
+
 	// Prefer version from response, fallback to provider version
 	if result.VersionID == "" {
 		result.VersionID = versionID
 	}
-	
+
 	// Emit telemetry for successful PDP call
 	decisionLabel := "deny"
 	if result.Allowed {
@@ -230,7 +230,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 	if explain {
 		mode = "explain"
 	}
-	
+
 	s.tel.IncCounter(telemetry.MetricPDPRequestsTotal, telemetry.Labels(
 		telemetry.LabelTenant, tenant,
 		telemetry.LabelEndpoint, "evaluate",
@@ -238,13 +238,13 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 		telemetry.LabelStatus, "200",
 		telemetry.LabelMode, mode,
 	), 1)
-	
+
 	s.tel.ObserveHistogram(telemetry.MetricPDPRequestDurationMs, telemetry.Labels(
 		telemetry.LabelTenant, tenant,
 		telemetry.LabelEndpoint, "evaluate",
 		telemetry.LabelMode, mode,
 	), float64(pdpDuration))
-	
+
 	s.tel.Info("policy decision made", telemetry.Fields(
 		"request_id", reqID,
 		"tenant", tenant,
@@ -252,7 +252,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 		"duration_ms", pdpDuration,
 		"version_id", result.VersionID,
 	))
-	
+
 	// Cache the result (only for Decide, not Explain)
 	if !explain && s.cache != nil {
 		s.cache.Put(cacheKey, result)
@@ -261,7 +261,7 @@ func (s *SDK) evaluate(ctx context.Context, req policy.PolicyRequest, explain bo
 			"type", "insert",
 		), 1)
 	}
-	
+
 	return result, nil
 }
 
@@ -288,16 +288,16 @@ func (s *SDK) normalizeRequest(ctx context.Context, req *policy.PolicyRequest) (
 			"request_id": reqID,
 		})
 	}
-	
+
 	// Resolve request ID: prefer from ctx, else generate
 	reqID, ok := policy.RequestIDFromContext(ctx)
 	if !ok || reqID == "" {
 		reqID = NewUUID()
 	}
-	
+
 	// Store request ID back in context
 	ctx = policy.WithRequestID(ctx, reqID)
-	
+
 	return tenant, reqID, nil
 }
 
@@ -311,14 +311,14 @@ func (s *SDK) buildCacheKey(tenant string, req policy.PolicyRequest, versionID s
 		req.Object.ID,
 		req.Action,
 	}
-	
+
 	// Add version ID if available
 	if versionID != "" {
 		parts = append(parts, versionID)
 	} else {
 		parts = append(parts, "noversion")
 	}
-	
+
 	// Hash context if present
 	if req.Context != nil && len(req.Context) > 0 {
 		ctxHash, err := cache.HashJSON(req.Context)
@@ -330,7 +330,7 @@ func (s *SDK) buildCacheKey(tenant string, req policy.PolicyRequest, versionID s
 	} else {
 		parts = append(parts, "noctx")
 	}
-	
+
 	// Hash subject attributes if present
 	if req.Subject.Attributes != nil && len(req.Subject.Attributes) > 0 {
 		subjHash, err := cache.HashJSON(req.Subject.Attributes)
@@ -342,7 +342,7 @@ func (s *SDK) buildCacheKey(tenant string, req policy.PolicyRequest, versionID s
 	} else {
 		parts = append(parts, "nosubjattrs")
 	}
-	
+
 	// Hash object attributes if present
 	if req.Object.Attributes != nil && len(req.Object.Attributes) > 0 {
 		objHash, err := cache.HashJSON(req.Object.Attributes)
@@ -354,12 +354,12 @@ func (s *SDK) buildCacheKey(tenant string, req policy.PolicyRequest, versionID s
 	} else {
 		parts = append(parts, "noobjattrs")
 	}
-	
+
 	// Add explain suffix if this is an explain request
 	if explain {
 		parts = append(parts, "explain")
 	}
-	
+
 	return cache.Key(parts...)
 }
 
@@ -369,21 +369,21 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 	if explain {
 		mode = "explain"
 	}
-	
+
 	// Check if it's an ApiError
 	apiErr, isAPIErr := err.(*client.ApiError)
 	if !isAPIErr {
 		// Try to normalize
 		apiErr = client.NormalizeError(err, 0, reqID)
 	}
-	
+
 	statusCode := apiErr.StatusCode
 	resultLabel := "error"
-	
+
 	// Classify error
 	is4xx := statusCode >= 400 && statusCode < 500
 	isAuthz := statusCode == 401 || statusCode == 403
-	
+
 	// Emit telemetry
 	statusStr := "0"
 	if statusCode > 0 {
@@ -396,13 +396,13 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 		telemetry.LabelStatus, statusStr,
 		telemetry.LabelMode, mode,
 	), 1)
-	
+
 	s.tel.ObserveHistogram(telemetry.MetricPDPRequestDurationMs, telemetry.Labels(
 		telemetry.LabelTenant, tenant,
 		telemetry.LabelEndpoint, "evaluate",
 		telemetry.LabelMode, mode,
 	), float64(durationMs))
-	
+
 	// Handle based on fail mode
 	if s.cfg.FailMode == "fail_open" {
 		// Fail open: allow access for transient/5xx/unavailable errors
@@ -417,7 +417,7 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 			))
 			return decision.EnforcementResult{}, err
 		}
-		
+
 		// Transient/5xx/unavailable - fail open
 		s.tel.Warn("PDP unavailable, failing open", telemetry.Fields(
 			"request_id", reqID,
@@ -431,7 +431,7 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 			VersionID: "",
 		}, nil
 	}
-	
+
 	// Fail closed (default): deny access
 	// For 4xx bad request errors, return the error
 	if is4xx && !isAuthz {
@@ -443,7 +443,7 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 		))
 		return decision.EnforcementResult{}, err
 	}
-	
+
 	// For authz errors (401/403) or 5xx/unavailable - deny (fail closed)
 	s.tel.Warn("PDP error, failing closed", telemetry.Fields(
 		"request_id", reqID,
@@ -457,4 +457,3 @@ func (s *SDK) handlePDPError(err error, tenant, reqID string, explain bool, dura
 		VersionID: "",
 	}, nil
 }
-

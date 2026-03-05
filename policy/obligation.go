@@ -6,12 +6,11 @@ package policy
 type Obligation struct {
 	// ID uniquely identifies the obligation
 	ID string `json:"id"`
-	
+
 	// Type categorizes the obligation (e.g., "log", "transform", "notify")
 	Type string `json:"type"`
-	
+
 	// Parameters are key-value pairs that specify how the obligation
 	// should be fulfilled
 	Parameters map[string]interface{} `json:"parameters,omitempty"`
 }
-

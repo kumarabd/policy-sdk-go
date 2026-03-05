@@ -12,16 +12,16 @@ import (
 type ApiError struct {
 	// StatusCode is the HTTP status code (0 for network errors)
 	StatusCode int
-	
+
 	// Code is a machine-readable error code (e.g., "MISSING_TENANT", "UNAVAILABLE")
 	Code string
-	
+
 	// Message is a human-readable error message
 	Message string
-	
+
 	// RequestID is the request ID from the PDP response (if available)
 	RequestID string
-	
+
 	// Details contains additional error context
 	Details map[string]any
 }
@@ -76,17 +76,17 @@ func IsUnavailable(err error) bool {
 	if !ok {
 		return false
 	}
-	
+
 	// Network errors have status 0 or 503
 	if apiErr.StatusCode == 0 || apiErr.StatusCode == 503 {
 		return true
 	}
-	
+
 	// 5xx server errors
 	if apiErr.StatusCode >= 500 && apiErr.StatusCode < 600 {
 		return true
 	}
-	
+
 	return false
 }
 
@@ -97,7 +97,7 @@ func NormalizeError(err error, statusCode int, requestID string) *ApiError {
 	if apiErr, ok := err.(*ApiError); ok {
 		return apiErr
 	}
-	
+
 	// Network errors
 	if netErr, ok := err.(net.Error); ok {
 		if netErr.Timeout() {
@@ -105,7 +105,7 @@ func NormalizeError(err error, statusCode int, requestID string) *ApiError {
 		}
 		return NewApiError(503, "UNAVAILABLE", "network error: "+err.Error(), requestID, nil)
 	}
-	
+
 	// URL errors
 	if urlErr, ok := err.(*url.Error); ok {
 		if urlErr.Timeout() {
@@ -113,12 +113,12 @@ func NormalizeError(err error, statusCode int, requestID string) *ApiError {
 		}
 		return NewApiError(503, "UNAVAILABLE", "network error: "+urlErr.Error(), requestID, nil)
 	}
-	
+
 	// If we have a status code, use it
 	if statusCode > 0 {
 		code := "HTTP_ERROR"
 		message := err.Error()
-		
+
 		// Map common status codes to error codes
 		switch statusCode {
 		case 400:
@@ -134,11 +134,10 @@ func NormalizeError(err error, statusCode int, requestID string) *ApiError {
 		case 500, 502, 503, 504:
 			code = "UNAVAILABLE"
 		}
-		
+
 		return NewApiError(statusCode, code, message, requestID, nil)
 	}
-	
+
 	// Unknown error
 	return NewApiError(0, "UNAVAILABLE", err.Error(), requestID, nil)
 }
-

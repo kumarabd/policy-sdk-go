@@ -2,7 +2,7 @@ package mapper
 
 import (
 	"context"
-	
+
 	"github.com/kumarabd/policy-sdk-go/policy"
 )
 
@@ -13,4 +13,3 @@ type Mapper[T any] interface {
 	// The context can be used for cancellation and passing request-scoped data.
 	Map(ctx context.Context, in T) (policy.PolicyRequest, error)
 }
-

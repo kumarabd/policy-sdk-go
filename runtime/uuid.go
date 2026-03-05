@@ -12,7 +12,7 @@ import (
 func NewUUID() string {
 	// UUID v4 format: xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
 	// where x is any hexadecimal digit and y is one of 8, 9, A, or B
-	
+
 	b := make([]byte, 16)
 	n, err := rand.Read(b)
 	if err != nil || n != 16 {
@@ -31,11 +31,11 @@ func NewUUID() string {
 			b[i] = byte(now >> (i * 8))
 		}
 	}
-	
+
 	// Set version (4) and variant bits
 	b[6] = (b[6] & 0x0f) | 0x40 // Version 4
 	b[8] = (b[8] & 0x3f) | 0x80 // Variant 10
-	
+
 	return fmt.Sprintf("%s-%s-%s-%s-%s",
 		hex.EncodeToString(b[0:4]),
 		hex.EncodeToString(b[4:6]),
@@ -44,4 +44,3 @@ func NewUUID() string {
 		hex.EncodeToString(b[10:16]),
 	)
 }
-

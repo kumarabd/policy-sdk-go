@@ -54,17 +54,16 @@ func ResolveTenant(reqTenant string, ctx context.Context, defaultTenant string) 
 	if reqTenant != "" {
 		return reqTenant, nil
 	}
-	
+
 	// Priority 2: Context tenant
 	if tenant, ok := TenantFromContext(ctx); ok && tenant != "" {
 		return tenant, nil
 	}
-	
+
 	// Priority 3: Default tenant
 	if defaultTenant != "" {
 		return defaultTenant, nil
 	}
-	
+
 	return "", ErrNoTenant
 }
-

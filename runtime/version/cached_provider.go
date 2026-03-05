@@ -17,9 +17,9 @@ type cachedEntry struct {
 // It caches version values per tenant with a TTL-based refresh interval.
 //
 // Behavior on upstream failure:
-// - If a cached version exists and is not expired, it returns the cached version
-//   with nil error (degraded mode). The last error is stored for inspection.
-// - If no cached version exists or it's expired, it returns the upstream error.
+//   - If a cached version exists and is not expired, it returns the cached version
+//     with nil error (degraded mode). The last error is stored for inspection.
+//   - If no cached version exists or it's expired, it returns the upstream error.
 //
 // This design prioritizes availability: for authorization PEPs, using a slightly
 // stale version is preferable to failing open or closed during transient PDP outages.
@@ -38,7 +38,7 @@ func NewCachedProvider(upstream VersionProvider, ttl time.Duration) *CachedProvi
 	if ttl == 0 {
 		ttl = 2 * time.Second
 	}
-	
+
 	return &CachedProvider{
 		upstream: upstream,
 		ttl:      ttl,
@@ -53,28 +53,28 @@ func (c *CachedProvider) Current(ctx context.Context, tenant string) (string, er
 	if tenant == "" {
 		return "", ErrNoTenant
 	}
-	
+
 	now := c.clock()
-	
+
 	// Check cache
 	c.mu.RLock()
 	entry, exists := c.byTenant[tenant]
 	cached := exists && now.Sub(entry.fetchedAt) < c.ttl
 	c.mu.RUnlock()
-	
+
 	// Return cached value if still valid
 	if cached {
 		// Return cached version even if there was a previous error
 		// This is degraded mode - we prefer availability over freshness
 		return entry.version, nil
 	}
-	
+
 	// Cache expired or doesn't exist - fetch from upstream
 	version, err := c.upstream.Current(ctx, tenant)
-	
+
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	if err != nil {
 		// On failure, check if we have a stale cached version
 		if exists {
@@ -91,14 +91,14 @@ func (c *CachedProvider) Current(ctx context.Context, tenant string) (string, er
 		// No cached version - return error
 		return "", err
 	}
-	
+
 	// Success - update cache
 	c.byTenant[tenant] = cachedEntry{
 		version:   version,
 		fetchedAt: now,
 		lastErr:   nil,
 	}
-	
+
 	return version, nil
 }
 
@@ -107,12 +107,12 @@ func (c *CachedProvider) Current(ctx context.Context, tenant string) (string, er
 func (c *CachedProvider) LastError(tenant string) error {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	
+
 	entry, exists := c.byTenant[tenant]
 	if !exists {
 		return nil
 	}
-	
+
 	return entry.lastErr
 }
 
@@ -123,7 +123,7 @@ func (c *CachedProvider) Refresh(ctx context.Context, tenant string) (string, er
 		if err != nil {
 			return "", err
 		}
-		
+
 		// Update cache with fresh value
 		c.mu.Lock()
 		c.byTenant[tenant] = cachedEntry{
@@ -132,11 +132,10 @@ func (c *CachedProvider) Refresh(ctx context.Context, tenant string) (string, er
 			lastErr:   nil,
 		}
 		c.mu.Unlock()
-		
+
 		return version, nil
 	}
-	
+
 	// Upstream doesn't support refresh - just fetch normally
 	return c.Current(ctx, tenant)
 }
-

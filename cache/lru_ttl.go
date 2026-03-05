@@ -4,7 +4,7 @@ import (
 	"container/list"
 	"sync"
 	"time"
-	
+
 	"github.com/kumarabd/policy-sdk-go/decision"
 )
 
@@ -87,12 +87,12 @@ func NewLRUCache(maxEntries int, ttl time.Duration, opts ...Option) *LRUCache {
 	if maxEntries <= 0 {
 		maxEntries = 10000
 	}
-	
+
 	// TTL: 0 means disabled, < 0 is treated as 0
 	if ttl < 0 {
 		ttl = 0
 	}
-	
+
 	c := &LRUCache{
 		maxEntries: maxEntries,
 		ttl:        ttl,
@@ -100,12 +100,12 @@ func NewLRUCache(maxEntries int, ttl time.Duration, opts ...Option) *LRUCache {
 		items:      make(map[string]*list.Element),
 		clock:      time.Now,
 	}
-	
+
 	// Apply options
 	for _, opt := range opts {
 		opt(c)
 	}
-	
+
 	return c
 }
 
@@ -115,16 +115,16 @@ func NewLRUCache(maxEntries int, ttl time.Duration, opts ...Option) *LRUCache {
 func (c *LRUCache) Get(key string) (decision.EnforcementResult, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	elem, ok := c.items[key]
 	if !ok {
 		c.emitEvent(CacheMiss, key)
 		return decision.EnforcementResult{}, false
 	}
-	
+
 	ent := elem.Value.(*entry)
 	now := c.clock()
-	
+
 	// Check if expired
 	if !ent.expiresAt.IsZero() && now.After(ent.expiresAt) {
 		// Remove expired entry
@@ -134,11 +134,11 @@ func (c *LRUCache) Get(key string) (decision.EnforcementResult, bool) {
 		c.emitEvent(CacheMiss, key)
 		return decision.EnforcementResult{}, false
 	}
-	
+
 	// Update last access and move to front (LRU)
 	ent.lastAccess = now
 	c.ll.MoveToFront(elem)
-	
+
 	c.emitEvent(CacheHit, key)
 	return ent.val, true
 }
@@ -149,15 +149,15 @@ func (c *LRUCache) Get(key string) (decision.EnforcementResult, bool) {
 func (c *LRUCache) Put(key string, val decision.EnforcementResult) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	now := c.clock()
-	
+
 	// Calculate expiration time
 	var expiresAt time.Time
 	if c.ttl > 0 {
 		expiresAt = now.Add(c.ttl)
 	}
-	
+
 	// Check if key exists
 	if elem, ok := c.items[key]; ok {
 		// Update existing entry
@@ -169,7 +169,7 @@ func (c *LRUCache) Put(key string, val decision.EnforcementResult) {
 		c.emitEvent(CacheInsert, key)
 		return
 	}
-	
+
 	// Insert new entry at front
 	ent := &entry{
 		key:        key,
@@ -181,7 +181,7 @@ func (c *LRUCache) Put(key string, val decision.EnforcementResult) {
 	elem := c.ll.PushFront(ent)
 	c.items[key] = elem
 	c.emitEvent(CacheInsert, key)
-	
+
 	// Evict if over capacity
 	for c.ll.Len() > c.maxEntries {
 		// Remove from back (least recently used)
@@ -201,12 +201,12 @@ func (c *LRUCache) Put(key string, val decision.EnforcementResult) {
 func (c *LRUCache) Delete(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	elem, ok := c.items[key]
 	if !ok {
 		return
 	}
-	
+
 	c.ll.Remove(elem)
 	delete(c.items, key)
 	c.emitEvent(CacheDelete, key)
@@ -216,7 +216,7 @@ func (c *LRUCache) Delete(key string) {
 func (c *LRUCache) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	c.ll = list.New()
 	c.items = make(map[string]*list.Element)
 	c.emitEvent(CacheClear, "")
@@ -227,7 +227,7 @@ func (c *LRUCache) Clear() {
 func (c *LRUCache) Len() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	return c.ll.Len()
 }
 
@@ -241,4 +241,3 @@ func (c *LRUCache) emitEvent(eventType CacheEventType, key string) {
 		})
 	}
 }
-

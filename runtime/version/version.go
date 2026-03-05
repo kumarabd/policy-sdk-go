@@ -8,7 +8,7 @@ import (
 var (
 	// ErrNoTenant is returned when a tenant is required but not provided
 	ErrNoTenant = errors.New("tenant is required")
-	
+
 	// ErrUnavailable is returned when the version provider cannot retrieve the current version
 	ErrUnavailable = errors.New("version provider unavailable")
 )
@@ -31,4 +31,3 @@ type Refreshable interface {
 	// bypassing any caching mechanisms.
 	Refresh(ctx context.Context, tenant string) (string, error)
 }
-

@@ -2,7 +2,7 @@ package client
 
 import (
 	"context"
-	
+
 	"github.com/kumarabd/policy-sdk-go/policy"
 )
 
@@ -13,4 +13,3 @@ type PDPClient interface {
 	// The context can be used for cancellation and timeout control.
 	Evaluate(ctx context.Context, req policy.PolicyRequest) (policy.PolicyResponse, error)
 }
-

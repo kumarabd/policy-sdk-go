@@ -6,7 +6,7 @@ package telemetry
 type MetricSink interface {
 	// IncCounter increments a counter metric with the given name and labels.
 	IncCounter(name string, labels map[string]string, v int64)
-	
+
 	// ObserveHistogram records a histogram observation with the given name, labels, and value.
 	ObserveHistogram(name string, labels map[string]string, value float64)
 }
@@ -25,13 +25,13 @@ type noopLogger struct{}
 
 func (n noopLogger) Debug(msg string, fields map[string]any) {}
 func (n noopLogger) Info(msg string, fields map[string]any)  {}
-func (n noopLogger) Warn(msg string, fields map[string]any)   {}
+func (n noopLogger) Warn(msg string, fields map[string]any)  {}
 func (n noopLogger) Error(msg string, fields map[string]any) {}
 
 // noopSink is a no-op metric sink implementation.
 type noopSink struct{}
 
-func (n noopSink) IncCounter(name string, labels map[string]string, v int64)         {}
+func (n noopSink) IncCounter(name string, labels map[string]string, v int64)             {}
 func (n noopSink) ObserveHistogram(name string, labels map[string]string, value float64) {}
 
 // CompositeTelemetry combines a Logger and MetricSink into a single Telemetry implementation.
@@ -52,7 +52,7 @@ func NewComposite(logger Logger, sink MetricSink) Telemetry {
 	if sink == nil {
 		sink = noopSink{}
 	}
-	
+
 	return &CompositeTelemetry{
 		logger: logger,
 		sink:   sink,
@@ -88,4 +88,3 @@ func (c *CompositeTelemetry) Warn(msg string, fields map[string]any) {
 func (c *CompositeTelemetry) Error(msg string, fields map[string]any) {
 	c.logger.Error(msg, fields)
 }
-

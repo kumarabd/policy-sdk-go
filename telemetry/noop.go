@@ -30,4 +30,3 @@ var Default = NoopTelemetry{}
 func NewNoop() Telemetry {
 	return NoopTelemetry{}
 }
-
